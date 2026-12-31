@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b111b">
+  <title>Monthly Budget Tracker</title>
+  <style>
+    /* THEME: change these variables to customize the appearance. */
+    :root {
+      color-scheme: dark;
+      --bg: #0b111b;
+      --panel: #121c2b;
+      --surface: #0c1523;
+      --surface-raised: #1b2a3c;
+      --border: #263448;
+      --text: #edf3fb;
+      --muted: #93a4ba;
+      --accent: #83a4ff;
+      --accent-text: #0b1729;
+      --success: #56d4bf;
+      --danger: #ffab99;
+      --grid: #2a384b;
+      --total: #8ca8ff;
+      --series-1: #ff9a6b;
+      --series-2: #56d4bf;
+      --series-3: #d4a0ff;
+      --series-4: #f1ca75;
+      --series-5: #6ac5ff;
+      --series-6: #ff7f9f;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    main { max-width: 1160px; margin: auto; padding: 36px 24px 48px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    h1 { font-size: clamp(27px, 4vw, 39px); line-height: 1.18; letter-spacing: -1.25px; margin: 0 0 7px; }
+    h2 { font-size: 19px; letter-spacing: -.3px; margin: 0; }
+    p { margin: 0; }
+    .muted, .sub { color: var(--muted); }
+    .sub { font-size: 13px; }
+    .header-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .pill { border: 1px solid var(--border); color: var(--success); border-radius: 999px; padding: 6px 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+    .pill::before { content: ""; background: var(--success); width: 7px; height: 7px; border-radius: 50%; }
+    .pill.unsaved { color: var(--danger); }
+    .pill.unsaved::before { background: var(--danger); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .stat, .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 15px; min-width: 0; box-shadow: 0 7px 24px #0002; }
+    .stat { padding: 18px 21px; }
+    .stat small { display: block; color: var(--muted); font-size: 13px; }
+    .stat strong { font-size: clamp(23px, 3vw, 32px); letter-spacing: -1px; display: block; margin: 4px 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .stat p { font-size: 12px; color: var(--muted); }
+    .panel { padding: 22px; margin-bottom: 18px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .entry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 13px; align-items: end; }
+    label { display: block; font-weight: 600; color: var(--muted); font-size: 13px; margin-bottom: 7px; overflow-wrap: anywhere; }
+    input, select { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); min-height: 45px; padding: 10px 12px; font: inherit; font-variant-numeric: tabular-nums; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    #currency { min-height: 36px; padding: 5px 9px; width: auto; }
+    button { border: 0; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 38px; padding: 9px 14px; color: var(--text); background: var(--surface-raised); }
+    button:hover:not(:disabled) { filter: brightness(1.16); }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.primary { background: var(--accent); color: var(--accent-text); min-height: 45px; font-weight: 700; }
+    button.secondary { background: transparent; border: 1px solid var(--border); }
+    button.danger { color: var(--danger); background: transparent; border: 1px solid var(--border); }
+    .form-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 15px; flex-wrap: wrap; }
+    .preview { color: var(--muted); font-size: 13px; }
+    .preview strong { color: var(--text); font-size: 20px; font-variant-numeric: tabular-nums; }
+    .status { color: var(--success); font-size: 13px; margin-top: 9px; min-height: 19px; }
+    .status.error { color: var(--danger); }
+    .category-box { padding-top: 16px; margin-top: 19px; border-top: 1px solid var(--border); }
+    .category-form { display: flex; align-items: flex-end; gap: 9px; flex-wrap: wrap; }
+    .category-form > div { flex: 1 1 220px; max-width: 390px; }
+    .category-form button { min-height: 45px; }
+    .chart-head { align-items: center; }
+    .legend { display: flex; gap: 8px; flex-wrap: wrap; }
+    .legend button { display: flex; gap: 7px; align-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; min-height: 32px; font-size: 12px; overflow-wrap: anywhere; max-width: 100%; }
+    .legend button[aria-pressed="false"] { opacity: .42; }
+    .legend i { width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; display: block; background: var(--line-color); }
+    .chart { position: relative; width: 100%; height: 330px; }
+    .chart canvas { width: 100%; height: 100%; display: block; }
+    .tooltip { position: absolute; z-index: 2; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; box-shadow: 0 8px 22px #0005; min-width: 150px; max-width: 96%; font-variant-numeric: tabular-nums; }
+    .tooltip b { display: block; margin-bottom: 4px; }
+    .tooltip div { display: flex; justify-content: space-between; gap: 16px; }
+    .tooltip[hidden] { display: none; }
+    .chart-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th { font-size: 12px; font-weight: 600; color: var(--muted); }
+    th, td { border-bottom: 1px solid var(--border); padding: 12px 9px; }
+    th:first-child, td:first-child { text-align: left; }
+    td:last-child { width: 1%; }
+    td.total { font-weight: 700; color: var(--total); }
+    tbody tr:hover { background: var(--surface-raised); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .row-actions button { font-size: 12px; padding: 4px 9px; min-height: 30px; }
+    footer { font-size: 12px; color: var(--muted); max-width: 850px; }
+    .empty { padding: 25px; color: var(--muted); text-align: center !important; }
+    #import-file { display: none; }
+    @media (max-width: 790px) {
+      main { padding: 23px 15px 35px; }
+      .panel { padding: 16px; }
+      .stat { padding: 14px; }
+      .chart { height: 310px; }
+      .stats { gap: 8px; }
+    }
+    @media (max-width: 480px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stat:last-child { grid-column: 1 / -1; }
+      .stat strong { font-size: 24px; }
+      .entry-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .month-field { grid-column: 1 / -1; }
+      .chart { height: 300px; }
+      .legend { gap: 5px; }
+      .legend button { padding: 5px 8px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Monthly Budget Tracker</h1>
+      <p class="muted">Track monthly spending across your own categories.</p>
+    </div>
+    <div class="header-controls">
+      <label for="currency" style="margin:0">Currency</label>
+      <select id="currency" title="Changes display currency, not the entered amounts.">
+        <option value="INR">INR ₹</option><option value="USD">USD $</option>
+        <option value="EUR">EUR €</option><option value="GBP">GBP £</option>
+        <option value="CAD">CAD $</option><option value="AUD">AUD $</option>
+        <option value="SGD">SGD $</option><option value="JPY">JPY ¥</option>
+        <option value="AED">AED</option>
+      </select>
+      <span class="pill" id="save-indicator" role="status">Saved in this browser</span>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Spending summary">
+    <div class="stat"><small id="latest-label">Latest monthly total</small><strong id="latest-total">—</strong><p id="latest-change">No recorded months</p></div>
+    <div class="stat"><small>Average monthly spending</small><strong id="average-total">—</strong><p id="average-count">0 recorded months</p></div>
+    <div class="stat"><small>Highest monthly spending</small><strong id="highest-total">—</strong><p id="highest-month">No recorded months</p></div>
+  </section>
+
+  <section class="panel" id="entry-panel">
+    <div class="panel-head"><div><h2>Enter monthly expenses</h2><p class="sub">Add your own spending categories, then choose a month and record your amounts.</p></div></div>
+    <form id="expense-form">
+      <div class="entry-grid" id="entry-grid">
+        <div class="month-field"><label for="month">Month</label><input type="month" id="month" min="1900-01" max="2200-12" required></div>
+        <div id="category-fields" style="display:contents"></div>
+      </div>
+      <div class="form-footer">
+        <div class="preview">Monthly total: <strong id="entry-total">—</strong><span id="editing-note"></span></div>
+        <button class="primary" type="submit" id="save-button">Add month</button>
+      </div>
+    </form>
+    <div class="category-box">
+      <form class="category-form" id="category-form">
+        <div><label for="category-name">Custom category</label><input id="category-name" type="text" maxlength="40" placeholder="e.g. Travel, Utilities, Shopping" required></div>
+        <button class="secondary" type="submit">+ Add category</button>
+      </form>
+    </div>
+    <p class="status" role="status" aria-live="polite" id="status"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head chart-head">
+      <div><h2>Spending trend</h2><p class="sub" id="chart-range">No entries yet</p></div>
+      <div class="legend" id="legend" aria-label="Toggle chart lines"></div>
+    </div>
+    <div class="chart" id="chart">
+      <canvas id="trend" role="img" aria-label="Monthly expenses by category and total. All values are available in the history table.">See the monthly history below for chart values.</canvas>
+      <div class="tooltip" id="tooltip" hidden></div>
+    </div>
+    <p class="chart-note">Tap or hover over the chart to see amounts. Gaps indicate missing entries. Select any category in the legend to hide or show its line.</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Monthly history</h2><p class="sub" id="history-count">0 recorded months</p></div>
+      <div class="actions">
+        <button class="secondary" id="download-csv" type="button">Export CSV</button>
+        <button class="secondary" id="download-json" type="button">Backup data</button>
+        <button class="secondary" id="import-json" type="button">Restore backup</button>
+        <input type="file" id="import-file" accept=".json,application/json">
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead id="history-head"></thead><tbody id="history"></tbody></table></div>
+  </section>
+
+  <footer>Data stays in this browser on this device. Download a JSON backup before moving to another browser or clearing browser data. Changing currency only changes how amounts are displayed; it does not convert amounts.</footer>
+</main>
+
+<script>
+'use strict';
+
+/* Data model: categories have stable IDs; each month maps those IDs to amounts. */
+const STORAGE_KEY = 'monthly-budget-tracker-v1';
+const MAX_AMOUNT = 999999999;
+const SUPPORTED_CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'JPY', 'AED'];
+const $ = id => document.getElementById(id);
+const freshState = () => ({
+  version: 1,
+  currency: 'INR',
+  categories: [],
+  records: []
+});
+const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const total = record => round(Object.values(record.amounts).reduce((sum, n) => sum + n, 0));
+const ordered = rows => rows.slice().sort((a, b) => a.month.localeCompare(b.month));
+const validMonth = m => typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && Number(m.slice(0, 4)) >= 1900 && Number(m.slice(0, 4)) <= 2200;
+const dateOf = m => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1);
+const monthName = m => dateOf(m).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+const monthId = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const nextMonth = m => { const d = dateOf(m); d.setMonth(d.getMonth() + 1); return monthId(d); };
+const validAmount = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_AMOUNT;
+const plainObject = obj => obj !== null && typeof obj === 'object' && !Array.isArray(obj);
+const normalizedName = name => name.trim().toLowerCase();
+
+function validState(data) {
+  if (!plainObject(data) || data.version !== 1 || !SUPPORTED_CURRENCIES.includes(data.currency) ||
+      !Array.isArray(data.categories) || data.categories.length > 100 || !Array.isArray(data.records)) return false;
+  const ids = new Set(), names = new Set(), months = new Set();
+  for (const c of data.categories) {
+    if (!plainObject(c) || typeof c.id !== 'string' || !/^[a-zA-Z0-9_-]{1,60}$/.test(c.id) ||
+        (c.id === 'total' || c.id === 'prototype' || Object.prototype.hasOwnProperty.call(Object.prototype, c.id)) ||
+        typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 ||
+        ids.has(c.id) || names.has(normalizedName(c.name))) return false;
+    ids.add(c.id);
+    names.add(normalizedName(c.name));
+  }
+  for (const r of data.records) {
+    if (!plainObject(r) || !validMonth(r.month) || months.has(r.month) ||
+        !plainObject(r.amounts) || !Object.keys(r.amounts).length) return false;
+    months.add(r.month);
+    for (const [id, n] of Object.entries(r.amounts)) if (!ids.has(id) || !validAmount(n)) return false;
+  }
+  return true;
+}
+
+function cleanState(data) {
+  return {
+    version: 1, currency: data.currency,
+    categories: data.categories.map(c => ({ id: c.id, name: c.name.trim() })),
+    records: ordered(data.records.map(r => ({
+      month: r.month,
+      amounts: Object.fromEntries(Object.entries(r.amounts).map(([id, n]) => [id, round(n)]))
+    })))
+  };
+}
+
+let state = freshState();
+let storageOK = true, loadError = false;
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved !== null) {
+    const parsed = JSON.parse(saved);
+    if (!validState(parsed)) throw Error('Invalid saved data');
+    state = cleanState(parsed);
+  }
+} catch (error) { storageOK = false; loadError = true; }
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storageOK = true;
+    loadError = false;
+  } catch (error) { storageOK = false; }
+  updateStorageBadge();
+  return storageOK;
+}
+function updateStorageBadge() {
+  $('save-indicator').textContent = storageOK ? 'Saved in this browser' : 'Browser storage unavailable';
+  $('save-indicator').classList.toggle('unsaved', !storageOK);
+}
+function status(message, error = false) {
+  $('status').textContent = message;
+  $('status').classList.toggle('error', error);
+}
+function savedStatus(message) {
+  const ok = save();
+  status(message + (ok ? '.' : '. Not saved in browser; download a backup before closing.'), !ok);
+}
+function money(n) {
+  return new Intl.NumberFormat(state.currency === 'INR' ? 'en-IN' : undefined, {
+    style: 'currency', currency: state.currency, minimumFractionDigits: 0, maximumFractionDigits: 2
+  }).format(n);
+}
+function defaultMonth() {
+  if (!state.records.length) return monthId(new Date());
+  const next = nextMonth(state.records[state.records.length - 1].month);
+  return validMonth(next) ? next : state.records[state.records.length - 1].month;
+}
+
+/* Entry form and category management. */
+function readForm() {
+  const amounts = {};
+  for (const c of state.categories) {
+    const input = $('amount-' + c.id);
+    if (input && input.value !== '') amounts[c.id] = Number(input.value);
+  }
+  return amounts;
+}
+function buildCategoryFields(amounts = {}) {
+  const container = $('category-fields');
+  container.replaceChildren();
+  $('save-button').disabled = state.categories.length === 0;
+  if (!state.categories.length) {
+    const note = document.createElement('p');
+    note.className = 'sub';
+    note.textContent = 'No categories yet. Add your first custom category below.';
+    note.style.gridColumn = '1 / -1';
+    container.append(note);
+  }
+  for (const c of state.categories) {
+    const field = document.createElement('div');
+    const label = document.createElement('label');
+    label.htmlFor = 'amount-' + c.id;
+    label.textContent = c.name + ' (' + state.currency + ')';
+    const input = document.createElement('input');
+    input.type = 'number'; input.id = label.htmlFor; input.min = '0';
+    input.max = String(MAX_AMOUNT); input.step = '0.01'; input.inputMode = 'decimal';
+    input.placeholder = '0.00';
+    input.value = Object.prototype.hasOwnProperty.call(amounts, c.id) ? amounts[c.id] : '';
+    input.addEventListener('input', preview);
+    field.append(label, input);
+    container.append(field);
+  }
+}
+function preview() {
+  const values = Object.values(readForm());
+  $('entry-total').textContent = money(round(values.reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0)));
+}
+function setMonth(month) {
+  $('month').value = month;
+  const existing = state.records.find(r => r.month === month);
+  buildCategoryFields(existing?.amounts || {});
+  $('save-button').textContent = existing ? 'Update month' : 'Add month';
+  $('editing-note').textContent = existing ? ' · Editing existing month' : '';
+  preview();
+}
+
+$('month').addEventListener('change', () => {
+  setMonth($('month').value);
+  status('');
+});
+$('expense-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const month = $('month').value, amounts = readForm();
+  if (!validMonth(month) || !Object.keys(amounts).length || !Object.values(amounts).every(validAmount)) {
+    status('Choose a valid month and enter at least one non-negative amount.', true);
+    return;
+  }
+  const record = { month, amounts: Object.fromEntries(Object.entries(amounts).map(([id, n]) => [id, round(n)])) };
+  const existing = state.records.some(r => r.month === month);
+  state.records = ordered([...state.records.filter(r => r.month !== month), record]);
+  render();
+  const next = nextMonth(month);
+  setMonth(validMonth(next) ? next : month);
+  savedStatus((existing ? 'Updated ' : 'Added ') + monthName(month) + ': ' + money(total(record)));
+});
+
+$('category-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('category-name').value.trim();
+  if (!name || name.length > 40) { status('Enter a category name of 1–40 characters.', true); return; }
+  if (state.categories.some(c => normalizedName(c.name) === normalizedName(name))) {
+    status('That category already exists.', true); return;
+  }
+  if (state.categories.length >= 100) { status('The tracker supports up to 100 categories.', true); return; }
+  const unsaved = readForm();
+  let id = 'custom-' + Date.now().toString(36);
+  while (state.categories.some(c => c.id === id)) id += '-x';
+  state.categories.push({ id, name });
+  $('category-name').value = '';
+  buildCategoryFields(unsaved);
+  preview();
+  render();
+  savedStatus('Added category: ' + name);
+});
+
+$('currency').addEventListener('change', () => {
+  const currency = $('currency').value;
+  if (!SUPPORTED_CURRENCIES.includes(currency)) return;
+  const unsaved = readForm();
+  state.currency = currency;
+  buildCategoryFields(unsaved);
+  preview();
+  render();
+  savedStatus('Currency display updated to ' + currency + ' (amounts unchanged)');
+});
+
+/* Responsive line chart, rendered using Canvas without external dependencies. */
+const canvas = $('trend');
+const ctx = canvas.getContext('2d');
+const visibility = new Map();
+let points = [], activePoint = null;
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const palette = index => index < 6 ? css('--series-' + (index + 1)) : 'hsl(' + Math.round((index * 137.508) % 360) + ' 70% 65%)';
+function series() {
+  return [
+    ...state.categories.map((c, i) => ({ id: c.id, name: c.name, color: palette(i) })),
+    { id: 'total', name: 'Total', color: css('--total') }
+  ];
+}
+const seriesValue = (record, id) => id === 'total' ? total(record) : record.amounts[id];
+
+function renderLegend() {
+  $('legend').replaceChildren();
+  for (const s of series()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    if (!visibility.has(s.id)) visibility.set(s.id, true);
+    button.setAttribute('aria-pressed', String(visibility.get(s.id)));
+    button.style.setProperty('--line-color', s.color);
+    const dot = document.createElement('i'); dot.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span'); name.textContent = s.name;
+    button.append(dot, name);
+    button.addEventListener('click', () => {
+      visibility.set(s.id, !visibility.get(s.id));
+      button.setAttribute('aria-pressed', String(visibility.get(s.id)));
+      activePoint = null; $('tooltip').hidden = true; draw();
+    });
+    $('legend').append(button);
+  }
+}
+function draw() {
+  if (!ctx) return;
+  const rect = canvas.getBoundingClientRect(), w = rect.width, h = rect.height;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const lines = series().filter(s => visibility.get(s.id) !== false);
+  if (!state.records.length || !lines.length) {
+    ctx.textAlign = 'center'; ctx.fillStyle = css('--muted'); ctx.font = '14px system-ui';
+    ctx.fillText(state.records.length ? 'Select a line to display.' : 'Add your first month to see the chart.', w / 2, h / 2);
+    points = []; return;
+  }
+  const timeline = [];
+  for (let m = state.records[0].month; m <= state.records[state.records.length - 1].month; m = nextMonth(m)) timeline.push(m);
+  const byMonth = new Map(state.records.map(r => [r.month, r]));
+  let max = 1;
+  for (const r of state.records) for (const s of lines) {
+    const value = seriesValue(r, s.id);
+    if (Number.isFinite(value)) max = Math.max(max, value);
+  }
+  const rough = max / 5, magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map(n => n * magnitude).find(n => n >= rough);
+  const upper = Math.ceil(max / step) * step;
+  const left = w < 500 ? 64 : 78, right = 17, top = 18, bottom = 42;
+  const cw = w - left - right, ch = h - top - bottom;
+  const px = i => left + (timeline.length === 1 ? cw / 2 : i * cw / (timeline.length - 1));
+  const py = n => top + ch * (1 - n / upper);
+  const tickFormat = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+  ctx.font = '11px system-ui'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  ctx.strokeStyle = css('--grid'); ctx.lineWidth = 1;
+  for (let i = 0; i <= Math.round(upper / step); i++) {
+    const n = i * step, y = py(n);
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(w - right, y); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.fillText(tickFormat.format(n) + (i === 0 ? ' ' + state.currency : ''), left - 7, y);
+  }
+  const every = Math.max(1, Math.ceil(timeline.length / Math.max(2, Math.floor(cw / 65))));
+  ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillStyle = css('--muted');
+  for (let i = 0; i < timeline.length; i++) {
+    if (i % every !== 0 && i !== timeline.length - 1) continue;
+    if (i === timeline.length - 1 && i % every !== 0 && i % every < every / 2) continue;
+    const d = dateOf(timeline[i]);
+    ctx.fillText(d.toLocaleDateString(undefined, { month: 'short' }) + " '" + String(d.getFullYear()).slice(-2), px(i), h - bottom + 10);
+  }
+  points = timeline.map((m, i) => ({ m, x: px(i), record: byMonth.get(m) })).filter(p => p.record);
+
+  for (const s of lines) {
+    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.id === 'total' ? 2.8 : 2.1;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < timeline.length; i++) {
+      const record = byMonth.get(timeline[i]), value = record && seriesValue(record, s.id);
+      if (!Number.isFinite(value)) { started = false; continue; }
+      if (started) ctx.lineTo(px(i), py(value)); else { ctx.moveTo(px(i), py(value)); started = true; }
+    }
+    ctx.stroke();
+    for (const p of points) {
+      const value = seriesValue(p.record, s.id);
+      if (!Number.isFinite(value)) continue;
+      ctx.beginPath(); ctx.arc(p.x, py(value), p.m === activePoint ? 4.8 : (timeline.length > 35 ? 1.8 : 3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (activePoint) {
+    const p = points.find(p => p.m === activePoint);
+    if (p) {
+      ctx.strokeStyle = css('--muted'); ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(p.x, top); ctx.lineTo(p.x, h - bottom); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+}
+function showPoint(event) {
+  if (!points.length) return;
+  const rect = canvas.getBoundingClientRect(), x = event.clientX - rect.left;
+  const p = points.reduce((best, curr) => Math.abs(curr.x - x) < Math.abs(best.x - x) ? curr : best, points[0]);
+  activePoint = p.m; draw();
+  const tip = $('tooltip'); tip.replaceChildren();
+  const heading = document.createElement('b'); heading.textContent = monthName(p.m); tip.append(heading);
+  for (const s of series().filter(s => visibility.get(s.id) !== false)) {
+    const row = document.createElement('div'), name = document.createElement('span'), amount = document.createElement('span');
+    name.textContent = s.name; name.style.color = s.color;
+    const value = seriesValue(p.record, s.id); amount.textContent = Number.isFinite(value) ? money(value) : '—';
+    row.append(name, amount); tip.append(row);
+  }
+  tip.hidden = false;
+  tip.style.left = Math.max(0, Math.min(p.x + 10, rect.width - tip.offsetWidth)) + 'px'; tip.style.top = '8px';
+}
+canvas.addEventListener('pointermove', showPoint);
+canvas.addEventListener('pointerdown', showPoint);
+canvas.addEventListener('pointerleave', () => { activePoint = null; $('tooltip').hidden = true; draw(); });
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe($('chart'));
+else window.addEventListener('resize', draw);
+
+/* Summary cards and accessible history table. */
+function render() {
+  const records = state.records;
+  const latest = records[records.length - 1], previous = records[records.length - 2];
+  const highest = records.reduce((best, r) => !best || total(r) > total(best) ? r : best, null);
+  const sum = records.reduce((n, r) => n + total(r), 0);
+  $('latest-label').textContent = latest ? 'Total · ' + monthName(latest.month) : 'Latest monthly total';
+  $('latest-total').textContent = latest ? money(total(latest)) : '—';
+  if (latest && previous) {
+    const diff = round(total(latest) - total(previous));
+    $('latest-change').textContent = diff === 0 ? 'No change vs ' + monthName(previous.month)
+      : (diff > 0 ? '↑ ' : '↓ ') + money(Math.abs(diff)) + ' vs ' + monthName(previous.month);
+  } else $('latest-change').textContent = latest ? 'No earlier recorded month' : 'No recorded months';
+  $('average-total').textContent = records.length ? money(round(sum / records.length)) : '—';
+  $('average-count').textContent = records.length + ' recorded months';
+  $('highest-total').textContent = highest ? money(total(highest)) : '—';
+  $('highest-month').textContent = highest ? monthName(highest.month) : 'No recorded months';
+  $('chart-range').textContent = records.length ? monthName(records[0].month) + ' – ' + monthName(latest.month) : 'No entries yet';
+  $('history-count').textContent = records.length + ' recorded month' + (records.length === 1 ? '' : 's');
+
+  const head = document.createElement('tr');
+  for (const label of ['Month', ...state.categories.map(c => c.name), 'Total', 'Actions']) {
+    const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; head.append(th);
+  }
+  $('history-head').replaceChildren(head);
+  const body = $('history'); body.replaceChildren();
+  if (!records.length) {
+    const row = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = state.categories.length + 3; td.className = 'empty'; td.textContent = 'No expenses recorded yet. Add a month above.';
+    row.append(td); body.append(row);
+  }
+  for (const r of records.slice().reverse()) {
+    const row = document.createElement('tr');
+    const values = [monthName(r.month), ...state.categories.map(c => Number.isFinite(r.amounts[c.id]) ? money(r.amounts[c.id]) : '—'), money(total(r))];
+    values.forEach((value, i) => {
+      const td = document.createElement('td'); td.textContent = value;
+      if (i === values.length - 1) td.className = 'total';
+      row.append(td);
+    });
+    const td = document.createElement('td'), actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'secondary';
+    edit.textContent = 'Edit'; edit.setAttribute('aria-label', 'Edit ' + monthName(r.month));
+    edit.onclick = () => { setMonth(r.month); status(''); $('entry-panel').scrollIntoView({ behavior: 'smooth' }); $('month').focus(); };
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger';
+    remove.textContent = 'Delete'; remove.setAttribute('aria-label', 'Delete ' + monthName(r.month));
+    remove.onclick = () => {
+      if (!confirm('Delete expenses for ' + monthName(r.month) + '?')) return;
+      state.records = state.records.filter(x => x.month !== r.month);
+      render(); setMonth(defaultMonth()); savedStatus('Deleted ' + monthName(r.month));
+    };
+    actions.append(edit, remove); td.append(actions); row.append(td); body.append(row);
+  }
+  activePoint = null; $('tooltip').hidden = true; renderLegend(); draw();
+}
+
+/* Export and restore. Escape CSV cells; neutralize spreadsheet formulas in category names. */
+function csvCell(value) {
+  let s = String(value);
+  if (/^[\s\uFEFF]*[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function download(name, content, mime) {
+  const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function csvContent() {
+  const headers = ['Month', ...state.categories.map(c => c.name + ' (' + state.currency + ')'), 'Total (' + state.currency + ')'];
+  return [
+    headers.map(csvCell).join(','),
+    ...state.records.map(r => [r.month, ...state.categories.map(c => r.amounts[c.id] ?? ''), total(r)].map(csvCell).join(','))
+  ].join('\r\n');
+}
+$('download-csv').onclick = () => download('monthly-expenses.csv', csvContent(), 'text/csv;charset=utf-8');
+$('download-json').onclick = () => download('monthly-budget-backup.json', JSON.stringify(state, null, 2), 'application/json');
+$('import-json').onclick = () => $('import-file').click();
+$('import-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!validState(data)) throw Error('Invalid backup');
+    if (confirm('Replace your current categories, currency and entries with the selected backup?')) {
+      state = cleanState(data);
+      visibility.clear();
+      $('currency').value = state.currency;
+      render(); setMonth(defaultMonth()); savedStatus('Backup restored');
+    }
+  } catch (error) { status('Could not restore: select a valid monthly budget JSON backup.', true); }
+  finally { event.target.value = ''; }
+});
+
+$('currency').value = state.currency;
+updateStorageBadge();
+render(); setMonth(defaultMonth());
+if (loadError) status('Could not load saved data. Restore a backup if available before making changes.', true);
+else save();
+</script>
+</body>
+</html>
